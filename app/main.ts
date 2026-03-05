@@ -1,4 +1,5 @@
 import { createInterface } from "readline";
+import * as fs from "fs";
 
 const rl = createInterface({
   input: process.stdin,
@@ -14,6 +15,24 @@ process.on("SIGINT", () => {
 
 const builtIn = ["exit", "echo", "type"];
 
+function findInPath(commands: string[]): string | null {
+  const path = process.env.PATH || "";
+  const dirs = path.split(":");
+
+  for (const dir of dirs) {
+    const fullPath = `${dir}/${commands[0]}`;
+
+    try {
+      fs.accessSync(fullPath, fs.constants.X_OK);
+      return fullPath;
+    } catch (error) {
+      console.log("Error:", error);
+    }
+  }
+
+  return null;
+}
+
 rl.on("line", (input) => {
   const [command, ...arg] = input.trim().split(" ");
   if (command === "exit") {
@@ -27,7 +46,8 @@ rl.on("line", (input) => {
     if (builtInExists) {
       console.log(`${arg} is a shell builtin`);
     } else {
-      console.log(`${arg}: not found`);
+      const foundInPath = findInPath(arg);
+      console.log(foundInPath ? `${arg} is ${foundInPath}` : `${arg}: not found`);
     }
   } else {
     console.log(`${command}: command not found`);
