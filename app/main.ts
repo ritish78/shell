@@ -13,6 +13,10 @@ process.on("SIGINT", () => {
 });
 
 rl.on("line", (command) => {
+  if (command.toLowerCase().trim() === "exit") {
+    rl.close();
+    return;
+  }
   console.log(`${command}: command not found`);
   rl.prompt();
 });
