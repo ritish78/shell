@@ -25,9 +25,7 @@ function findInPath(commands: string[]): string | null {
     try {
       fs.accessSync(fullPath, fs.constants.X_OK);
       return fullPath;
-    } catch (error) {
-      console.log("Error:", error);
-    }
+    } catch (error) {}
   }
 
   return null;
@@ -47,7 +45,7 @@ rl.on("line", (input) => {
       console.log(`${arg} is a shell builtin`);
     } else {
       const foundInPath = findInPath(arg);
-      console.log(foundInPath ? `${arg} is ${foundInPath}` : `${arg}: not found`);
+      console.log(foundInPath ? `${arg[0]} is ${foundInPath}` : `${arg[0]}: not found`);
     }
   } else {
     console.log(`${command}: command not found`);
