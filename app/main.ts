@@ -6,7 +6,11 @@ const rl = createInterface({
   prompt: "$ ",
 });
 
-rl.prompt();
+process.on("exit", () => rl.close());
+process.on("SIGINT", () => {
+  rl.close();
+  process.exit(0);
+});
 
 rl.on("line", (command) => {
   console.log(`${command}: command not found`);
