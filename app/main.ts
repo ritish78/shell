@@ -14,19 +14,20 @@ process.on("SIGINT", () => {
 
 const builtIn = ["exit", "echo", "type"];
 
-rl.on("line", (command) => {
-  if (command.toLowerCase().trim() === "exit") {
+rl.on("line", (input) => {
+  const [command, ...arg] = input.trim().split(" ");
+  if (command === "exit") {
     rl.close();
     return;
-  } else if (command.startsWith("echo ")) {
-    console.log(command.slice(5));
-  } else if (command.startsWith("type ")) {
-    const builtInExists = builtIn.includes(command.slice(5));
+  } else if (command === "echo") {
+    console.log(arg.join(" "));
+  } else if (command === "type") {
+    const builtInExists = builtIn.includes(arg[0]);
 
     if (builtInExists) {
-      console.log(`${command.slice(5)} is a shell builtin`);
+      console.log(`${arg} is a shell builtin`);
     } else {
-      console.log(`${command.slice(5)}: not found`);
+      console.log(`${arg}: not found`);
     }
   } else {
     console.log(`${command}: command not found`);
