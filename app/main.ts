@@ -54,8 +54,45 @@ function changeDirectory(path: string) {
   }
 }
 
+function tokenize(input: string): string[] {
+  const args: string[] = [];
+  let current = "";
+  let i = 0;
+
+  while (i < input.length) {
+    const char = input[i];
+
+    if (char === "'") {
+      i++;
+
+      while (i < input.length && input[i] !== "'") {
+        current += input[i];
+        i++;
+      }
+
+      i++;
+    } else if (char === " ") {
+      if (current.length > 0) {
+        args.push(current);
+        current = "";
+      }
+
+      i++;
+    } else {
+      current += char;
+      i++;
+    }
+  }
+
+  if (current.length > 0) {
+    args.push(current);
+  }
+
+  return args;
+}
+
 rl.on("line", (input) => {
-  const [command, ...arg] = input.trim().split(" ");
+  const [command, ...arg] = tokenize(input.trim());
   if (command === "exit") {
     rl.close();
     return;
