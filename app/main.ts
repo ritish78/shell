@@ -32,6 +32,25 @@ function findInPath(commands: string[]): string | null {
   return null;
 }
 
+function checkType(arg: string[]) {
+  const builtInExists = builtIn.includes(arg[0]);
+
+  if (builtInExists) {
+    console.log(`${arg[0]} is a shell builtin`);
+  } else {
+    const foundInPath = findInPath(arg);
+    console.log(foundInPath ? `${arg[0]} is ${foundInPath}` : `${arg[0]}: not found`);
+  }
+}
+
+function changeDirectory(path: string) {
+  try {
+    process.chdir(path);
+  } catch (error) {
+    console.log(`cd: ${path}: No such file or directory`);
+  }
+}
+
 rl.on("line", (input) => {
   const [command, ...arg] = input.trim().split(" ");
   if (command === "exit") {
@@ -40,22 +59,11 @@ rl.on("line", (input) => {
   } else if (command === "echo") {
     console.log(arg.join(" "));
   } else if (command === "type") {
-    const builtInExists = builtIn.includes(arg[0]);
-
-    if (builtInExists) {
-      console.log(`${arg[0]} is a shell builtin`);
-    } else {
-      const foundInPath = findInPath(arg);
-      console.log(foundInPath ? `${arg[0]} is ${foundInPath}` : `${arg[0]}: not found`);
-    }
+    checkType(arg);
   } else if (command === "pwd") {
     console.log(process.cwd());
   } else if (command === "cd") {
-    try {
-      process.chdir(arg[0]);
-    } catch (error) {
-      console.log(`cd: ${arg[0]}: No such file or directory`);
-    }
+    changeDirectory(arg[0]);
   } else {
     try {
       const result = spawnSync(command, arg, { stdio: "inherit" });
