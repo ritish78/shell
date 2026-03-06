@@ -71,6 +71,23 @@ function tokenize(input: string): string[] {
       }
 
       i++;
+    } else if (char === '"') {
+      i++;
+
+      while (i < input.length && input[i] !== '"') {
+        if (input[i] === "\\" && i + 1 < input.length) {
+          const next = input[i + 1];
+          if (next === '"' || next === "\\" || next === "$") {
+            current += next;
+            i += 2;
+            continue;
+          }
+        }
+
+        current += input[i];
+        i++;
+      }
+      i++;
     } else if (char === " ") {
       if (current.length > 0) {
         args.push(current);
