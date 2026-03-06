@@ -14,7 +14,7 @@ process.on("SIGINT", () => {
   process.exit(0);
 });
 
-const builtIn = ["exit", "echo", "type"];
+const builtIn = ["exit", "echo", "type", "pwd"];
 
 function findInPath(commands: string[]): string | null {
   const path = process.env.PATH || "";
@@ -48,6 +48,8 @@ rl.on("line", (input) => {
       const foundInPath = findInPath(arg);
       console.log(foundInPath ? `${arg[0]} is ${foundInPath}` : `${arg[0]}: not found`);
     }
+  } else if (command === "pwd") {
+    console.log(process.cwd());
   } else {
     try {
       const result = spawnSync(command, arg, { stdio: "inherit" });
