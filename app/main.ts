@@ -88,6 +88,13 @@ function tokenize(input: string): string[] {
         i++;
       }
       i++;
+    } else if (char === "\\") {
+      if (i + 1 < input.length) {
+        current += input[i + 1];
+        i += 2;
+      } else {
+        i++;
+      }
     } else if (char === " ") {
       if (current.length > 0) {
         args.push(current);
