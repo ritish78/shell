@@ -45,7 +45,10 @@ function checkType(arg: string[]) {
 
 function changeDirectory(path: string) {
   try {
-    process.chdir(path);
+    const home = process.env.HOME || process.env.USERPROFILE || "";
+    const target = path === "~" || !path ? home : path;
+
+    process.chdir(target);
   } catch (error) {
     console.log(`cd: ${path}: No such file or directory`);
   }
