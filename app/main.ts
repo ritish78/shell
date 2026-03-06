@@ -1,5 +1,6 @@
 import { createInterface } from "readline";
 import * as fs from "fs";
+import { spawnSync } from "child_process";
 
 const rl = createInterface({
   input: process.stdin,
@@ -42,13 +43,20 @@ rl.on("line", (input) => {
     const builtInExists = builtIn.includes(arg[0]);
 
     if (builtInExists) {
-      console.log(`${arg} is a shell builtin`);
+      console.log(`${arg[0]} is a shell builtin`);
     } else {
       const foundInPath = findInPath(arg);
       console.log(foundInPath ? `${arg[0]} is ${foundInPath}` : `${arg[0]}: not found`);
     }
   } else {
-    console.log(`${command}: command not found`);
+    try {
+      const result = spawnSync(command, arg, { stdio: "inherit" });
+      if (result.error) {
+        console.log(`${command}: command not found`);
+      }
+    } catch (error) {
+      console.log(`${command}: command not found`);
+    }
   }
   rl.prompt();
 });
