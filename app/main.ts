@@ -158,7 +158,7 @@ rl.on("line", (input) => {
   } else {
     try {
       const result = spawnSync(command, args, {
-        stdio: ["inherit", outputFile ? fs.openSync(outputFile, "w") : "inherit"],
+        stdio: ["inherit", outputFile ? fs.openSync(outputFile, "w") : "inherit", "inherit"],
       });
       if (result.error) {
         console.log(`${command}: command not found`);
