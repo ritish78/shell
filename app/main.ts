@@ -58,14 +58,12 @@ function parseRedirection(args: string[]): {
   args: string[];
   outputFile: string | null;
 } {
-  const index = args.indexOf(">");
-  if (index !== -1) {
-    return {
-      args: args.slice(0, index),
-      outputFile: args[index + 1],
-    };
+  for (let i = 0; i < args.length; i++) {
+    const token = args[i];
+    if (token === ">" || token === "1>") {
+      return { args: args.slice(0, i), outputFile: args[i + 1] };
+    }
   }
-
   return { args, outputFile: null };
 }
 
@@ -140,7 +138,7 @@ rl.on("line", (input) => {
     const output = args.join(" ");
 
     if (outputFile) {
-      fs.writeFileSync(outputFile, output + "\n");
+      fs.writeFileSync(outputFile, output + "\n", { flag: "w" });
     } else {
       console.log(output);
     }
@@ -149,7 +147,7 @@ rl.on("line", (input) => {
   } else if (command === "pwd") {
     const output = process.cwd();
     if (outputFile) {
-      fs.writeFileSync(outputFile, output + "\n");
+      fs.writeFileSync(outputFile, output + "\n", { flag: "w" });
     } else {
       console.log(output);
     }
