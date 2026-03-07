@@ -54,6 +54,21 @@ function changeDirectory(path: string) {
   }
 }
 
+function parseRedirection(args: string[]): {
+  args: string[];
+  outputFile: string | null;
+} {
+  const index = args.indexOf(">");
+  if (index !== -1) {
+    return {
+      args: args.slice(0, index),
+      outputFile: args[index + 1],
+    };
+  }
+
+  return { args, outputFile: null };
+}
+
 function tokenize(input: string): string[] {
   const args: string[] = [];
   let current = "";
@@ -116,21 +131,33 @@ function tokenize(input: string): string[] {
 }
 
 rl.on("line", (input) => {
-  const [command, ...arg] = tokenize(input.trim());
+  const [command, ...rawArgs] = tokenize(input.trim());
+  const { args, outputFile } = parseRedirection(rawArgs);
   if (command === "exit") {
     rl.close();
     return;
   } else if (command === "echo") {
-    console.log(arg.join(" "));
+    const output = args.join(" ");
+
+    if (outputFile) {
+      fs.writeFileSync(outputFile, output);
+    } else {
+      console.log(output);
+    }
   } else if (command === "type") {
-    checkType(arg);
+    checkType(args);
   } else if (command === "pwd") {
-    console.log(process.cwd());
+    const output = process.cwd();
+    if (outputFile) {
+      fs.writeFileSync(outputFile, output);
+    } else {
+      console.log(output);
+    }
   } else if (command === "cd") {
-    changeDirectory(arg[0]);
+    changeDirectory(args[0]);
   } else {
     try {
-      const result = spawnSync(command, arg, { stdio: "inherit" });
+      const result = spawnSync(command, args, { stdio: "inherit" });
       if (result.error) {
         console.log(`${command}: command not found`);
       }
