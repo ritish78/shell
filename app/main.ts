@@ -140,7 +140,7 @@ rl.on("line", (input) => {
     const output = args.join(" ");
 
     if (outputFile) {
-      fs.writeFileSync(outputFile, output);
+      fs.writeFileSync(outputFile, output + "\n");
     } else {
       console.log(output);
     }
@@ -149,7 +149,7 @@ rl.on("line", (input) => {
   } else if (command === "pwd") {
     const output = process.cwd();
     if (outputFile) {
-      fs.writeFileSync(outputFile, output);
+      fs.writeFileSync(outputFile, output + "\n");
     } else {
       console.log(output);
     }
@@ -157,7 +157,9 @@ rl.on("line", (input) => {
     changeDirectory(args[0]);
   } else {
     try {
-      const result = spawnSync(command, args, { stdio: "inherit" });
+      const result = spawnSync(command, args, {
+        stdio: ["inherit", outputFile ? fs.openSync(outputFile, "w") : "inherit"],
+      });
       if (result.error) {
         console.log(`${command}: command not found`);
       }
