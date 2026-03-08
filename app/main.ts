@@ -50,7 +50,11 @@ const rl = createInterface({
      * [tester::#QP2] Received: "$ echo" (no trailing space)
      */
     if (hits.length === 1) {
-      return [[hits[0] + " "], hits[0]];
+      if (line === hits[0]) {
+        return [[hits[0] + " "], hits[0]];
+      } else {
+        return [[hits[0] + " "], line];
+      }
     }
     return [hits, line];
   },
