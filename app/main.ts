@@ -155,6 +155,7 @@ rl.on("line", (input) => {
       fs.writeFileSync(outputFile, output + "\n", { flag: "w" });
     } else if (outputFile && redirectType === "stderror") {
       fs.writeFileSync(outputFile, "", { flag: "w" });
+      console.log(output);
     } else {
       console.log(output);
     }
