@@ -2,6 +2,31 @@ import { createInterface } from "readline";
 import * as fs from "fs";
 import { spawnSync } from "child_process";
 
+const builtIn = ["exit", "echo", "type", "pwd", "cd"];
+
+function getExecutablesFromPath(): string[] {
+  const path = process.env.PATH || "";
+  const listOfDirs = path.split(":");
+  const listOfExecutables: string[] = [];
+
+  for (const dir of listOfDirs) {
+    try {
+      const files = fs.readdirSync(dir);
+
+      for (const file of files) {
+        try {
+          const fullPath = `${dir}/${file}`;
+
+          fs.accessSync(fullPath, fs.constants.X_OK);
+          listOfExecutables.push(file);
+        } catch (error) {}
+      }
+    } catch (error) {}
+  }
+
+  return listOfExecutables;
+}
+
 const rl = createInterface({
   input: process.stdin,
   output: process.stdout,
@@ -36,31 +61,6 @@ process.on("SIGINT", () => {
   rl.close();
   process.exit(0);
 });
-
-const builtIn = ["exit", "echo", "type", "pwd", "cd"];
-
-function getExecutablesFromPath(): string[] {
-  const path = process.env.PATH || "";
-  const listOfDirs = path.split(":");
-  const listOfExecutables: string[] = [];
-
-  for (const dir of listOfDirs) {
-    try {
-      const files = fs.readdirSync(dir);
-
-      for (const file of files) {
-        try {
-          const fullPath = `${dir}/${file}`;
-
-          fs.accessSync(fullPath, fs.constants.X_OK);
-          listOfExecutables.push(file);
-        } catch (error) {}
-      }
-    } catch (error) {}
-  }
-
-  return listOfExecutables;
-}
 
 function findInPath(commands: string[]): string | null {
   const path = process.env.PATH || "";
