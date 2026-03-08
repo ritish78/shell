@@ -32,10 +32,13 @@ const rl = createInterface({
   output: process.stdout,
   prompt: "$ ",
   completer: (line: string) => {
+    process.stderr.write(`DEBUG: line="${line}"\n`);
     const executablesFromPath = getExecutablesFromPath();
 
     const completion = [...builtIn, ...executablesFromPath];
     const hits = completion.filter((co) => co.startsWith(line));
+
+    process.stderr.write(`DEBUG: hits=${JSON.stringify(hits)}\n`);
 
     if (hits.length === 0) {
       process.stdout.write("\x07");
@@ -50,6 +53,7 @@ const rl = createInterface({
      * [tester::#QP2] Received: "$ echo" (no trailing space)
      */
     if (hits.length === 1) {
+      process.stdout.write(`DEBUG returning: ${JSON.stringify([[hits[0] + " "], line])}\n`);
       return [[hits[0] + " "], line];
     }
     return [hits, line];
