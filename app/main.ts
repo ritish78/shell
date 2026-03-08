@@ -14,6 +14,10 @@ const rl = createInterface({
       console.log("\x07");
       return [[], line];
     }
+
+    if (hits.length === 1) {
+      return [[hits[0] + " "], line];
+    }
     return [hits, line];
   },
 });
