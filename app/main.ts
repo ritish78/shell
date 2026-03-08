@@ -59,15 +59,26 @@ function parseRedirection(args: string[]): {
   outputFile: string | null;
   redirectType: "stdout" | "stderror";
 } {
+  const cleanArgs: string[] = [];
+  let outputFile: string | null = null;
+  let redirectType: "stdout" | "stderror" = "stdout";
+
   for (let i = 0; i < args.length; i++) {
     const token = args[i];
     if (token === ">" || token === "1>") {
-      return { args: args.slice(0, i), outputFile: args[i + 1], redirectType: "stdout" };
+      // return { args: args.slice(0, i), outputFile: args[i + 1], redirectType: "stdout" };
+      outputFile = args[i + 1];
+      i++;
     } else if (token === "2>") {
-      return { args: args.slice(0, i), outputFile: args[i + 1], redirectType: "stderror" };
+      outputFile = args[i + 1];
+      i++;
+      redirectType = "stderror";
+      // return { args: args.slice(0, i), outputFile: args[i + 1], redirectType: "stderror" };
+    } else {
+      cleanArgs.push(token);
     }
   }
-  return { args, outputFile: null, redirectType: "stdout" };
+  return { args: cleanArgs, outputFile, redirectType };
 }
 
 function tokenize(input: string): string[] {
@@ -144,7 +155,6 @@ rl.on("line", (input) => {
       fs.writeFileSync(outputFile, output + "\n", { flag: "w" });
     } else if (outputFile && redirectType === "stderror") {
       fs.writeFileSync(outputFile, "", { flag: "w" });
-      console.log(output);
     } else {
       console.log(output);
     }
