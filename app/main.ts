@@ -57,14 +57,17 @@ function changeDirectory(path: string) {
 function parseRedirection(args: string[]): {
   args: string[];
   outputFile: string | null;
+  redirectType: "stdout" | "stderror";
 } {
   for (let i = 0; i < args.length; i++) {
     const token = args[i];
-    if (token === ">" || token === "1>" || token === "2>") {
-      return { args: args.slice(0, i), outputFile: args[i + 1] };
+    if (token === ">" || token === "1>") {
+      return { args: args.slice(0, i), outputFile: args[i + 1], redirectType: "stdout" };
+    } else if (token === "2>") {
+      return { args: args.slice(0, i), outputFile: args[i + 1], redirectType: "stderror" };
     }
   }
-  return { args, outputFile: null };
+  return { args, outputFile: null, redirectType: "stdout" };
 }
 
 function tokenize(input: string): string[] {
@@ -130,7 +133,7 @@ function tokenize(input: string): string[] {
 
 rl.on("line", (input) => {
   const [command, ...rawArgs] = tokenize(input.trim());
-  const { args, outputFile } = parseRedirection(rawArgs);
+  const { args, outputFile, redirectType } = parseRedirection(rawArgs);
   if (command === "exit") {
     rl.close();
     return;
@@ -156,7 +159,11 @@ rl.on("line", (input) => {
   } else {
     try {
       const result = spawnSync(command, args, {
-        stdio: ["inherit", outputFile ? fs.openSync(outputFile, "w") : "inherit", "inherit"],
+        stdio: [
+          "inherit",
+          redirectType === "stdout" && outputFile ? fs.openSync(outputFile, "w") : "inherit",
+          redirectType === "stderror" && outputFile ? fs.openSync(outputFile, "w") : "inherit",
+        ],
       });
       if (result.error) {
         console.log(`${command}: command not found`);
