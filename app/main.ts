@@ -51,10 +51,12 @@ const rl = createInterface({
      */
     if (hits.length === 1) {
       const completed = hits[0] + " ";
-      process.stdout.write("\r$ " + completed);
-
-      (rl as any).line = completed;
-      (rl as any).cursor = completed.length;
+      process.stdout.write("\r$ " + hits[0]);
+      setTimeout(() => {
+        process.stdout.write(" ");
+        (rl as any).line = completed;
+        (rl as any).cursor = completed.length;
+      }, 10);
       return [[], line];
     }
     return [hits, line];
