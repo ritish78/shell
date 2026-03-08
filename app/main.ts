@@ -28,7 +28,9 @@ function getExecutablesFromPath(): string[] {
 }
 
 emitKeypressEvents(process.stdin);
-if (process.stdin.isTTY) process.stdin.setRawMode(true);
+try {
+  process.stdin.setRawMode(true);
+} catch (error) {}
 
 let currentLine = "";
 
