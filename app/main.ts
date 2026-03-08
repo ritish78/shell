@@ -13,7 +13,7 @@ const rl = createInterface({
     const hits = completion.filter((co) => co.startsWith(line));
 
     if (hits.length === 0) {
-      console.log("\x07");
+      process.stdout.write("\x07");
       return [[], line];
     }
     /**
