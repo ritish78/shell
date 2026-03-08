@@ -156,9 +156,9 @@ rl.on("line", (input) => {
     const output = args.join(" ");
 
     if (outputFile && redirectType === "stdout") {
-      fs.writeFileSync(outputFile, output + "\n", { flag: "w" });
+      fs.writeFileSync(outputFile, output + "\n", { flag: outputAppend ? "a" : "w" });
     } else if (outputFile && redirectType === "stderror") {
-      fs.writeFileSync(outputFile, "", { flag: "w" });
+      fs.writeFileSync(outputFile, "", { flag: outputAppend ? "a" : "w" });
       console.log(output);
     } else {
       console.log(output);
@@ -168,9 +168,9 @@ rl.on("line", (input) => {
   } else if (command === "pwd") {
     const output = process.cwd();
     if (outputFile && redirectType === "stdout") {
-      fs.writeFileSync(outputFile, output + "\n", { flag: "w" });
+      fs.writeFileSync(outputFile, output + "\n", { flag: outputAppend ? "a" : "w" });
     } else if (outputFile && redirectType === "stderror") {
-      fs.writeFileSync(outputFile, "", { flag: "w" });
+      fs.writeFileSync(outputFile, "", { flag: outputAppend ? "a" : "w" });
       console.log(output);
     } else {
       console.log(output);
