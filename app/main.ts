@@ -78,6 +78,11 @@ function parseRedirection(args: string[]): {
       outputFile = args[i + 1];
       i++;
       redirectType = "stderror";
+    } else if (token === "2>>") {
+      outputAppend = true;
+      outputFile = args[i + 1];
+      i++;
+      redirectType = "stderror";
     } else {
       cleanArgs.push(token);
     }
@@ -179,17 +184,22 @@ rl.on("line", (input) => {
     changeDirectory(args[0]);
   } else {
     try {
+      const stdoutFd =
+        redirectType === "stdout" && outputFile ? fs.openSync(outputFile, outputAppend ? "a" : "w") : null;
+      const stderrorFd =
+        redirectType === "stderror" && outputFile ? fs.openSync(outputFile, outputAppend ? "a" : "w") : null;
+
       const result = spawnSync(command, args, {
         stdio: [
           "inherit",
-          redirectType === "stdout" && outputFile
-            ? fs.openSync(outputFile, outputAppend ? "a" : "w")
-            : "inherit",
-          redirectType === "stderror" && outputFile
-            ? fs.openSync(outputFile, outputAppend ? "a" : "w")
-            : "inherit",
+          stdoutFd !== null ? stdoutFd : "inherit",
+          stderrorFd !== null ? stderrorFd : "inherit",
         ],
       });
+
+      if (stdoutFd) fs.closeSync(stdoutFd);
+      if (stderrorFd) fs.closeSync(stderrorFd);
+
       if (result.error) {
         console.log(`${command}: command not found`);
       }
