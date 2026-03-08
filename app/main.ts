@@ -27,40 +27,151 @@ function getExecutablesFromPath(): string[] {
   return listOfExecutables;
 }
 
-const rl = createInterface({
-  input: process.stdin,
-  output: process.stdout,
-  prompt: "$ ",
-  completer: (line: string) => {
-    const executablesFromPath = getExecutablesFromPath();
+emitKeypressEvents(process.stdin);
+if (process.stdin.isTTY) process.stdin.setRawMode(true);
 
-    const completion = [...builtIn, ...executablesFromPath];
-    const hits = completion.filter((co) => co.startsWith(line));
+let currentLine = "";
 
-    if (hits.length === 0) {
-      process.stdout.write("\x07");
-      return [[], line];
-    }
-    /**
-     *  The below if statement FIXED THE ERROR FOR:
-     * [tester::#QP2] Pressed "<TAB>" (expecting autocomplete to "echo" followed by a space)
-     * [your-program] $ echo
-     * [tester::#QP2] ^ Line does not match expected value.
-     * [tester::#QP2] Expected: "$ echo "
-     * [tester::#QP2] Received: "$ echo" (no trailing space)
-     */
+function showPrompt() {
+  process.stdout.write("$ ");
+}
+
+process.stdin.on("keypress", (char, key) => {
+  if (key.name === "tab") {
+    const completions = [...builtIn, ...getExecutablesFromPath()];
+    const hits = completions.filter((c) => c.startsWith(currentLine));
+
     if (hits.length === 1) {
-      return [[hits[0] + "\x20"], line];
+      const completed = hits[0] + " ";
+      process.stdout.write("\r$ " + completed);
+      currentLine = completed;
+    } else if (hits.length === 0) {
+      process.stdout.write("\x07");
+    } else {
+      // multiple matches - print them and redisplay prompt
+      process.stdout.write("\n" + hits.join("  ") + "\n");
+      showPrompt();
+      process.stdout.write(currentLine);
     }
-    return [hits, line];
-  },
+  } else if (key.name === "return") {
+    process.stdout.write("\n");
+    const input = currentLine.trim();
+    currentLine = "";
+    handleCommand(input);
+  } else if (key.name === "backspace") {
+    if (currentLine.length > 0) {
+      currentLine = currentLine.slice(0, -1);
+      process.stdout.write("\b \b");
+    }
+  } else if (key.ctrl && key.name === "c") {
+    process.stdout.write("\n");
+    process.exit(0);
+  } else if (char) {
+    currentLine += char;
+    process.stdout.write(char);
+  }
 });
 
-process.on("exit", () => rl.close());
-process.on("SIGINT", () => {
-  rl.close();
-  process.exit(0);
-});
+function handleCommand(input: string) {
+  if (!input) {
+    showPrompt();
+    return;
+  }
+
+  const [command, ...rawArgs] = tokenize(input);
+  const { args, outputFile, redirectType, outputAppend } = parseRedirection(rawArgs);
+
+  if (command === "exit") {
+    process.exit(0);
+  } else if (command === "echo") {
+    const output = args.join(" ");
+    if (outputFile && redirectType === "stdout") {
+      fs.writeFileSync(outputFile, output + "\n", { flag: outputAppend ? "a" : "w" });
+    } else if (outputFile && redirectType === "stderror") {
+      fs.writeFileSync(outputFile, "", { flag: outputAppend ? "a" : "w" });
+      process.stdout.write(output + "\n");
+    } else {
+      process.stdout.write(output + "\n");
+    }
+  } else if (command === "type") {
+    checkType(args);
+  } else if (command === "pwd") {
+    const output = process.cwd();
+    if (outputFile && redirectType === "stdout") {
+      fs.writeFileSync(outputFile, output + "\n", { flag: outputAppend ? "a" : "w" });
+    } else if (outputFile && redirectType === "stderror") {
+      fs.writeFileSync(outputFile, "", { flag: outputAppend ? "a" : "w" });
+      process.stdout.write(output + "\n");
+    } else {
+      process.stdout.write(output + "\n");
+    }
+  } else if (command === "cd") {
+    changeDirectory(args[0]);
+  } else {
+    try {
+      const stdoutFd =
+        redirectType === "stdout" && outputFile ? fs.openSync(outputFile, outputAppend ? "a" : "w") : null;
+      const stderrorFd =
+        redirectType === "stderror" && outputFile ? fs.openSync(outputFile, outputAppend ? "a" : "w") : null;
+
+      const result = spawnSync(command, args, {
+        stdio: [
+          "inherit",
+          stdoutFd !== null ? stdoutFd : "inherit",
+          stderrorFd !== null ? stderrorFd : "inherit",
+        ],
+      });
+
+      if (stdoutFd) fs.closeSync(stdoutFd);
+      if (stderrorFd) fs.closeSync(stderrorFd);
+
+      if (result.error) {
+        process.stdout.write(`${command}: command not found\n`);
+      }
+    } catch {
+      process.stdout.write(`${command}: command not found\n`);
+    }
+  }
+
+  showPrompt();
+}
+
+showPrompt();
+
+// const rl = createInterface({
+//   input: process.stdin,
+//   output: process.stdout,
+//   prompt: "$ ",
+//   completer: (line: string) => {
+//     const executablesFromPath = getExecutablesFromPath();
+
+//     const completion = [...builtIn, ...executablesFromPath];
+//     const hits = completion.filter((co) => co.startsWith(line));
+
+//     if (hits.length === 0) {
+//       process.stdout.write("\x07");
+//       return [[], line];
+//     }
+//     /**
+//      *  The below if statement FIXED THE ERROR FOR:
+//      * [tester::#QP2] Pressed "<TAB>" (expecting autocomplete to "echo" followed by a space)
+//      * [your-program] $ echo
+//      * [tester::#QP2] ^ Line does not match expected value.
+//      * [tester::#QP2] Expected: "$ echo "
+//      * [tester::#QP2] Received: "$ echo" (no trailing space)
+//      */
+//     if (hits.length === 1) {
+//       return [[hits[0] + " "], line];
+//     }
+//     return [hits, line];
+//   },
+// });
+
+// process.on("exit", () => rl.close());
+// process.on("SIGINT", () => {
+//   rl.close();
+//   process.exit(0);
+// });
 
 function findInPath(commands: string[]): string | null {
   const path = process.env.PATH || "";
@@ -197,63 +308,63 @@ function tokenize(input: string): string[] {
   return args;
 }
 
-rl.on("line", (input) => {
-  const [command, ...rawArgs] = tokenize(input.trim());
-  const { args, outputFile, redirectType, outputAppend } = parseRedirection(rawArgs);
-  if (command === "exit") {
-    rl.close();
-    return;
-  } else if (command === "echo") {
-    const output = args.join(" ");
+// rl.on("line", (input) => {
+//   const [command, ...rawArgs] = tokenize(input.trim());
+//   const { args, outputFile, redirectType, outputAppend } = parseRedirection(rawArgs);
+//   if (command === "exit") {
+//     rl.close();
+//     return;
+//   } else if (command === "echo") {
+//     const output = args.join(" ");
 
-    if (outputFile && redirectType === "stdout") {
-      fs.writeFileSync(outputFile, output + "\n", { flag: outputAppend ? "a" : "w" });
-    } else if (outputFile && redirectType === "stderror") {
-      fs.writeFileSync(outputFile, "", { flag: outputAppend ? "a" : "w" });
-      console.log(output);
-    } else {
-      console.log(output);
-    }
-  } else if (command === "type") {
-    checkType(args);
-  } else if (command === "pwd") {
-    const output = process.cwd();
-    if (outputFile && redirectType === "stdout") {
-      fs.writeFileSync(outputFile, output + "\n", { flag: outputAppend ? "a" : "w" });
-    } else if (outputFile && redirectType === "stderror") {
-      fs.writeFileSync(outputFile, "", { flag: outputAppend ? "a" : "w" });
-      console.log(output);
-    } else {
-      console.log(output);
-    }
-  } else if (command === "cd") {
-    changeDirectory(args[0]);
-  } else {
-    try {
-      const stdoutFd =
-        redirectType === "stdout" && outputFile ? fs.openSync(outputFile, outputAppend ? "a" : "w") : null;
-      const stderrorFd =
-        redirectType === "stderror" && outputFile ? fs.openSync(outputFile, outputAppend ? "a" : "w") : null;
+//     if (outputFile && redirectType === "stdout") {
+//       fs.writeFileSync(outputFile, output + "\n", { flag: outputAppend ? "a" : "w" });
+//     } else if (outputFile && redirectType === "stderror") {
+//       fs.writeFileSync(outputFile, "", { flag: outputAppend ? "a" : "w" });
+//       console.log(output);
+//     } else {
+//       console.log(output);
+//     }
+//   } else if (command === "type") {
+//     checkType(args);
+//   } else if (command === "pwd") {
+//     const output = process.cwd();
+//     if (outputFile && redirectType === "stdout") {
+//       fs.writeFileSync(outputFile, output + "\n", { flag: outputAppend ? "a" : "w" });
+//     } else if (outputFile && redirectType === "stderror") {
+//       fs.writeFileSync(outputFile, "", { flag: outputAppend ? "a" : "w" });
+//       console.log(output);
+//     } else {
+//       console.log(output);
+//     }
+//   } else if (command === "cd") {
+//     changeDirectory(args[0]);
+//   } else {
+//     try {
+//       const stdoutFd =
+//         redirectType === "stdout" && outputFile ? fs.openSync(outputFile, outputAppend ? "a" : "w") : null;
+//       const stderrorFd =
+//         redirectType === "stderror" && outputFile ? fs.openSync(outputFile, outputAppend ? "a" : "w") : null;
 
-      const result = spawnSync(command, args, {
-        stdio: [
-          "inherit",
-          stdoutFd !== null ? stdoutFd : "inherit",
-          stderrorFd !== null ? stderrorFd : "inherit",
-        ],
-      });
+//       const result = spawnSync(command, args, {
+//         stdio: [
+//           "inherit",
+//           stdoutFd !== null ? stdoutFd : "inherit",
+//           stderrorFd !== null ? stderrorFd : "inherit",
+//         ],
+//       });
 
-      if (stdoutFd) fs.closeSync(stdoutFd);
-      if (stderrorFd) fs.closeSync(stderrorFd);
+//       if (stdoutFd) fs.closeSync(stdoutFd);
+//       if (stderrorFd) fs.closeSync(stderrorFd);
 
-      if (result.error) {
-        console.log(`${command}: command not found`);
-      }
-    } catch (error) {
-      console.log(`${command}: command not found`);
-    }
-  }
-  rl.prompt();
-});
+//       if (result.error) {
+//         console.log(`${command}: command not found`);
+//       }
+//     } catch (error) {
+//       console.log(`${command}: command not found`);
+//     }
+//   }
+//   rl.prompt();
+// });
 
-rl.prompt();
+// rl.prompt();
