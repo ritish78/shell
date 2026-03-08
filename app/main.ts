@@ -7,7 +7,12 @@ const rl = createInterface({
   output: process.stdout,
   prompt: "$ ",
   completer: (line: string) => {
-    const completion = [...builtIn, ...getExecutablesFromPath()];
+    const executablesFromPath = getExecutablesFromPath();
+
+    console.log("PATH: ", process.env.PATH);
+    console.log("Executables From Path: ", executablesFromPath);
+
+    const completion = [...builtIn, ...executablesFromPath];
     const hits = completion.filter((co) => co.startsWith(line));
 
     if (hits.length === 0) {
