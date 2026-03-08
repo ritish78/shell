@@ -60,7 +60,7 @@ function parseRedirection(args: string[]): {
 } {
   for (let i = 0; i < args.length; i++) {
     const token = args[i];
-    if (token === ">" || token === "1>") {
+    if (token === ">" || token === "1>" || token === "2>") {
       return { args: args.slice(0, i), outputFile: args[i + 1] };
     }
   }
