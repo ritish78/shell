@@ -7,14 +7,21 @@ const rl = createInterface({
   output: process.stdout,
   prompt: "$ ",
   completer: (line: string) => {
-    const completion = builtIn;
+    const completion = [...builtIn, ...getExecutablesFromPath()];
     const hits = completion.filter((co) => co.startsWith(line));
 
     if (hits.length === 0) {
       console.log("\x07");
       return [[], line];
     }
-
+    /**
+     *  The below if statement FIXED THE ERROR FOR:
+     * [tester::#QP2] Pressed "<TAB>" (expecting autocomplete to "echo" followed by a space)
+     * [your-program] $ echo
+     * [tester::#QP2] ^ Line does not match expected value.
+     * [tester::#QP2] Expected: "$ echo "
+     * [tester::#QP2] Received: "$ echo" (no trailing space)
+     */
     if (hits.length === 1) {
       return [[hits[0] + " "], line];
     }
@@ -29,6 +36,29 @@ process.on("SIGINT", () => {
 });
 
 const builtIn = ["exit", "echo", "type", "pwd", "cd"];
+
+function getExecutablesFromPath(): string[] {
+  const path = process.env.PATH || "";
+  const listOfDirs = path.split(":");
+  const listOfExecutables: string[] = [];
+
+  for (const dir of listOfDirs) {
+    try {
+      const files = fs.readdirSync(dir);
+
+      for (const file of files) {
+        try {
+          const fullPath = `${dir}/${file}`;
+
+          fs.accessSync(fullPath, fs.constants.X_OK);
+          listOfExecutables.push(file);
+        } catch (error) {}
+      }
+    } catch (error) {}
+  }
+
+  return listOfExecutables;
+}
 
 function findInPath(commands: string[]): string | null {
   const path = process.env.PATH || "";
