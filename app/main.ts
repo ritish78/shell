@@ -1,4 +1,4 @@
-import { createInterface } from "readline";
+import { createInterface, emitKeypressEvents } from "readline";
 import * as fs from "fs";
 import { spawnSync } from "child_process";
 
@@ -50,10 +50,7 @@ const rl = createInterface({
      * [tester::#QP2] Received: "$ echo" (no trailing space)
      */
     if (hits.length === 1) {
-      (rl as any).line = hits[0] + " ";
-      (rl as any).cursor = (hits[0] + " ").length;
-      process.stdout.write("\r$ " + hits[0] + " ");
-      return [[], line];
+      return [[hits[0] + " "], line];
     }
     return [hits, line];
   },
