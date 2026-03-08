@@ -9,7 +9,12 @@ const rl = createInterface({
   completer: (line: string) => {
     const completion = builtIn;
     const hits = completion.filter((co) => co.startsWith(line));
-    return [hits.length ? hits : [], line];
+
+    if (hits.length === 0) {
+      console.log("\x07");
+      return [[], line];
+    }
+    return [hits, line];
   },
 });
 
