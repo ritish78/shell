@@ -58,27 +58,31 @@ function parseRedirection(args: string[]): {
   args: string[];
   outputFile: string | null;
   redirectType: "stdout" | "stderror";
+  outputAppend: boolean;
 } {
   const cleanArgs: string[] = [];
   let outputFile: string | null = null;
   let redirectType: "stdout" | "stderror" = "stdout";
+  let outputAppend = false;
 
   for (let i = 0; i < args.length; i++) {
     const token = args[i];
     if (token === ">" || token === "1>") {
-      // return { args: args.slice(0, i), outputFile: args[i + 1], redirectType: "stdout" };
+      outputFile = args[i + 1];
+      i++;
+    } else if (token === ">>" || token === "1>>") {
+      outputAppend = true;
       outputFile = args[i + 1];
       i++;
     } else if (token === "2>") {
       outputFile = args[i + 1];
       i++;
       redirectType = "stderror";
-      // return { args: args.slice(0, i), outputFile: args[i + 1], redirectType: "stderror" };
     } else {
       cleanArgs.push(token);
     }
   }
-  return { args: cleanArgs, outputFile, redirectType };
+  return { args: cleanArgs, outputFile, redirectType, outputAppend };
 }
 
 function tokenize(input: string): string[] {
@@ -144,7 +148,7 @@ function tokenize(input: string): string[] {
 
 rl.on("line", (input) => {
   const [command, ...rawArgs] = tokenize(input.trim());
-  const { args, outputFile, redirectType } = parseRedirection(rawArgs);
+  const { args, outputFile, redirectType, outputAppend } = parseRedirection(rawArgs);
   if (command === "exit") {
     rl.close();
     return;
@@ -178,8 +182,12 @@ rl.on("line", (input) => {
       const result = spawnSync(command, args, {
         stdio: [
           "inherit",
-          redirectType === "stdout" && outputFile ? fs.openSync(outputFile, "w") : "inherit",
-          redirectType === "stderror" && outputFile ? fs.openSync(outputFile, "w") : "inherit",
+          redirectType === "stdout" && outputFile
+            ? fs.openSync(outputFile, outputAppend ? "a" : "w")
+            : "inherit",
+          redirectType === "stderror" && outputFile
+            ? fs.openSync(outputFile, outputAppend ? "a" : "w")
+            : "inherit",
         ],
       });
       if (result.error) {
