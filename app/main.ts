@@ -9,9 +9,6 @@ const rl = createInterface({
   completer: (line: string) => {
     const executablesFromPath = getExecutablesFromPath();
 
-    console.log("PATH: ", process.env.PATH);
-    console.log("Executables From Path: ", executablesFromPath);
-
     const completion = [...builtIn, ...executablesFromPath];
     const hits = completion.filter((co) => co.startsWith(line));
 
