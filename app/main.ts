@@ -140,7 +140,7 @@ rl.on("line", (input) => {
   } else if (command === "echo") {
     const output = args.join(" ");
 
-    if (outputFile) {
+    if (outputFile && redirectType === "stdout") {
       fs.writeFileSync(outputFile, output + "\n", { flag: "w" });
     } else {
       console.log(output);
