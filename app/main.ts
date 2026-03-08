@@ -6,6 +6,11 @@ const rl = createInterface({
   input: process.stdin,
   output: process.stdout,
   prompt: "$ ",
+  completer: (line: string) => {
+    const completion = builtIn;
+    const hits = completion.filter((co) => co.startsWith(line));
+    return [hits.length ? hits : [], line];
+  },
 });
 
 process.on("exit", () => rl.close());
